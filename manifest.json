@@ -1,0 +1,8 @@
+{
+  "name": "App ULIMA",
+  "short_name": "ULIMA",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#f97316"
+}
