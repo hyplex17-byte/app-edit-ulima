@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ULIMA - Aula Virtual</title>
+    <!-- Tailwind CSS vía CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Inter vía Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Configuración personalizada de Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif']
+                    },
+                    colors: {
+                        ulima: {
+                            orange: '#F36F21',
+                            orangeDark: '#D95B12',
+                            brown: '#7C3A0B',
+                            brownLine: '#9B6B43',
+                            bg: '#F8F9FA',
+                            nav: '#3B3B3B',
+                            navPill: '#666666'
+                        }
+                    },
+                    boxShadow: {
+                        card: '0 3px 12px rgba(0, 0, 0, 0.07)',
+                        cardHover: '0 6px 18px rgba(0, 0, 0, 0.11)'
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Estilos personalizados y animaciones -->
+    <style>
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Transición suave entre pantallas */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(4px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+
+        /* Animación de entrada del gráfico de dona (giro horario + escala + opacidad) */
+        @keyframes donutReveal {
+            0% {
+                opacity: 0;
+                transform: rotate(-200deg) scale(0.5);
+            }
+            100% {
+                opacity: 1;
+                transform: rotate(0deg) scale(1);
+            }
+        }
+        .animate-donut {
+            transform-origin: center center;
+            animation: donutReveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            will-change: transform, opacity;
+        }
+    </style>
+</head>
+<body class="bg-slate-200 font-sans antialiased min-h-screen flex items-center justify-center sm:py-5 sm:px-4">
+
+    <!-- Marco móvil centrado (max-w-md en escritorio, pantalla completa en móvil) -->
+    <div id="app-frame" class="w-full max-w-md min-h-screen sm:min-h-[820px] sm:h-[860px] bg-ulima-bg sm:rounded-[34px] sm:shadow-2xl sm:border-[6px] sm:border-slate-800 relative flex flex-col overflow-hidden">
+
+        <!-- Header dinámico -->
+        <header id="app-header" class="bg-white border-b border-gray-200/90 px-4 h-14 flex items-center justify-between shrink-0 z-20"></header>
+
+        <!-- Banner discreto cuando Modo Edición está activo -->
+        <div id="edit-banner" class="hidden bg-orange-50 border-b border-orange-200 px-4 py-1.5 flex items-center justify-between text-xs text-ulima-orange font-medium shrink-0">
+            <span class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-ulima-orange animate-pulse"></span>
+                Modo Edición activo (guardado automático)
+            </span>
+            <button type="button" data-action="toggle-edit" class="underline font-bold hover:text-ulima-orangeDark">Listo</button>
+        </div>
+
+        <!-- Contenido principal desplazable -->
+        <main id="app-main" class="flex-1 overflow-y-auto no-scrollbar"></main>
+
+        <!-- Barra de navegación inferior fija (solo visible en Pantalla 1) -->
+        <nav id="bottom-nav" class="bg-ulima-nav text-white h-[70px] px-4 flex items-center justify-around shrink-0 z-20">
+            <button type="button" data-action="switch-tab" data-tab="horario" class="flex flex-col items-center justify-center w-24 gap-1">
+                <div id="tab-pill-horario" class="px-4 py-1 rounded-full transition-colors">
+                    <svg class="w-6 h-6 text-[#9E9E9E]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        <circle cx="16.5" cy="16.5" r="3.5" fill="#3B3B3B" stroke="currentColor" stroke-width="1.8"></circle>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 15v1.5l1 1"></path>
+                    </svg>
+                </div>
+                <span id="tab-label-horario" class="text-[11px] text-[#9E9E9E] font-medium">Horario</span>
+            </button>
+
+            <button type="button" data-action="switch-tab" data-tab="aula" class="flex flex-col items-center justify-center w-24 gap-1">
+                <div id="tab-pill-aula" class="px-4 py-1 rounded-full bg-ulima-navPill transition-colors">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 5h16M5 5v10a1 1 0 001 1h12a1 1 0 001-1V5M12 16v4m-4 0h8"></path>
+                        <circle cx="12" cy="10.5" r="2.5"></circle>
+                        <path stroke-linecap="round" d="M12 8v2.5h2.5"></path>
+                    </svg>
+                </div>
+                <span id="tab-label-aula" class="text-[11px] text-white font-semibold">Aula Virtual</span>
+            </button>
+
+            <button type="button" data-action="switch-tab" data-tab="miulima" class="flex flex-col items-center justify-center w-24 gap-1">
+                <div id="tab-pill-miulima" class="px-4 py-1 rounded-full transition-colors">
+                    <svg class="w-6 h-6 text-[#9E9E9E]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                    </svg>
+                </div>
+                <span id="tab-label-miulima" class="text-[11px] text-[#9E9E9E] font-medium">Mi Ulima</span>
+            </button>
+        </nav>
+
+        <!-- Panel Lateral (Menú Hamburguesa) -->
+        <div id="drawer-overlay" data-action="close-drawer" class="hidden absolute inset-0 bg-black/45 z-40 transition-opacity">
+            <div data-stop-propagation="true" class="w-[80%] max-w-[300px] h-full bg-white shadow-2xl flex flex-col animate-fade-in">
+                <div class="bg-ulima-orange text-white p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="font-extrabold tracking-wide text-lg">ULIMA</span>
+                        <button type="button" data-action="close-drawer" class="p-1 rounded-full hover:bg-white/20" aria-label="Cerrar menú">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <p class="text-sm font-semibold">Aula Virtual Interactiva</p>
+                    <p class="text-xs text-orange-100 mt-0.5">Datos guardados localmente</p>
+                </div>
+
+                <div class="p-4 space-y-2 flex-1 overflow-y-auto">
+                    <button type="button" data-action="drawer-toggle-edit" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl hover:bg-gray-100 text-left text-sm font-medium text-gray-700 transition-colors">
+                        <svg class="w-5 h-5 text-ulima-orange shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                        </svg>
+                        <span>Activar / Desactivar Edición</span>
+                    </button>
+
+                    <button type="button" data-action="open-json-modal" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl hover:bg-gray-100 text-left text-sm font-medium text-gray-700 transition-colors">
+                        <svg class="w-5 h-5 text-ulima-orange shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                        </svg>
+                        <span>Exportar / Importar JSON</span>
+                    </button>
+
+                    <div class="border-t border-gray-200 my-2"></div>
+
+                    <button type="button" data-action="open-reset-modal" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl hover:bg-red-50 text-left text-sm font-semibold text-red-600 transition-colors">
+                        <svg class="w-5 h-5 text-red-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                        <span>Restaurar datos originales</span>
+                    </button>
+                </div>
+
+                <div class="p-4 border-t border-gray-100 text-[11px] text-gray-400 text-center">
+                    Prototipo ULIMA • Almacenamiento Local
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Reutilizable -->
+        <div id="modal-overlay" data-action="close-modal" class="hidden absolute inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+            <div data-stop-propagation="true" class="bg-white w-full max-w-[380px] max-h-[85%] rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-fade-in">
+                <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+                    <h3 id="modal-title" class="font-bold text-gray-800 text-base">Título</h3>
+                    <button type="button" data-action="close-modal" class="p-1.5 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 transition-colors" aria-label="Cerrar">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div id="modal-body" class="p-5 overflow-y-auto text-sm text-gray-700"></div>
+            </div>
+        </div>
+
+        <!-- Toast flotante -->
+        <div id="toast" class="hidden absolute bottom-20 left-1/2 -translate-x-1/2 bg-gray-900/95 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg z-50 whitespace-nowrap pointer-events-none">
+            Guardado
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // =========================================================================
+            // 1. CONSTANTES Y DATOS POR DEFECTO
+            // =========================================================================
+            const STORAGE_KEY = 'ulima_app_data_v2';
+
+            const COLOR_PRESETS = [
+                { name: 'Azul', hex: '#4ba3e3' },
+                { name: 'Amarillo', hex: '#f1c40f' },
+                { name: 'Turquesa', hex: '#00bcd4' },
+                { name: 'Verde', hex: '#4caf50' },
+                { name: 'Coral', hex: '#f16c4d' },
+                { name: 'Lila', hex: '#c770d8' },
+                { name: 'Naranja', hex: '#f97316' },
+                { name: 'Gris', hex: '#64748b' }
+            ];
+
+            const DEFAULT_COURSES = [
+                {
+                    id: 'c1',
+                    name: 'DISEÑO DE INSTALACI',
+                    section: '707',
+                    color: '#4ba3e3',
+                    attended: 44,
+                    missed: 14,
+                    totalHours: 64,
+                    evalContinua: '-',
+                    promedioFinal: '-',
+                    teacher: 'Ing. Ricardo Mendoza',
+                    email: 'rmendoza@ulima.edu.pe',
+                    advising: 'Martes y Jueves de 16:00 a 18:00 (Pabellón O - Of. 304)',
+                    evaluations: [
+                        { id: 'e1', name: 'EVC', grade: '16' },
+                        { id: 'e2', name: 'Examen escrito 1', grade: '8' },
+                        { id: 'e3', name: 'Examen escrito 2', grade: '18' },
+                        { id: 'e4', name: 'Trabajo de investigación', grade: '18' },
+                        { id: 'e5', name: 'Examen escrito 3', grade: '19' }
+                    ]
+                },
+                {
+                    id: 'c2',
+                    name: 'ECUACION. DIFERENCIA',
+                    section: '507',
+                    color: '#f1c40f',
+                    attended: 48,
+                    missed: 6,
+                    totalHours: 64,
+                    evalContinua: '-',
+                    promedioFinal: '-',
+                    teacher: 'Mg. Elena Quispe',
+                    email: 'equispe@ulima.edu.pe',
+                    advising: 'Lunes y Miércoles de 14:00 a 16:00 (Pabellón W - Of. 201)',
+                    evaluations: [
+                        { id: 'e21', name: 'EVC', grade: '11' },
+                        { id: 'e22', name: 'Examen escrito 1', grade: '8' },
+                        { id: 'e23', name: 'Examen escrito 2', grade: '13' },
+                        { id: 'e24', name: 'Portafolio', grade: '19' },
+                        { id: 'e25', name: 'Ejercicio colaborativo', grade: '7' }
+                    ]
+                },
+                {
+                    id: 'c3',
+                    name: 'INNOV. EN INGENIERÍA',
+                    section: '618',
+                    color: '#00bcd4',
+                    attended: 40,
+                    missed: 4,
+                    totalHours: 48,
+                    evalContinua: '-',
+                    promedioFinal: '-',
+                    teacher: 'Mg. Lucía Fernández',
+                    email: 'lfernandez@ulima.edu.pe',
+                    advising: 'Miércoles de 11:00 a 13:00 (Laboratorio FabLab)',
+                    evaluations: [
+                        { id: 'e31', name: 'EVC', grade: '-' },
+                        { id: 'e32', name: 'Examen escrito 1', grade: '12' },
+                        { id: 'e33', name: 'Informe', grade: '16' },
+                        { id: 'e34', name: 'Práctica en laboratorio', grade: '16' },
+                        { id: 'e35', name: 'Proyecto', grade: '-' }
+                    ]
+                },
+                {
+                    id: 'c4',
+                    name: 'INVES.OPERACIONES I',
+                    section: '510',
+                    color: '#4caf50',
+                    attended: 50,
+                    missed: 8,
+                    totalHours: 64,
+                    evalContinua: '-',
+                    promedioFinal: '-',
+                    teacher: 'Dr. Carlos Alarcón',
+                    email: 'calarcon@ulima.edu.pe',
+                    advising: 'Jueves de 10:00 a 12:00 (Pabellón Q - Lab 104)',
+                    evaluations: [
+                        { id: 'e41', name: 'EVC', grade: '11' },
+                        { id: 'e42', name: 'Examen escrito 1', grade: '13' },
+                        { id: 'e43', name: 'Examen escrito 2', grade: '7' },
+                        { id: 'e44', name: 'Ejercicio individual 1', grade: '4' },
+                        { id: 'e45', name: 'Examen escrito 3', grade: '17' }
+                    ]
+                },
+                {
+                    id: 'c5',
+                    name: 'MOD. SISTE. LOGÍSTIC',
+                    section: '711',
+                    color: '#f16c4d',
+                    attended: 46,
+                    missed: 10,
+                    totalHours: 64,
+                    evalContinua: '11',
+                    promedioFinal: '11',
+                    teacher: 'Ing. Patricia Solís',
+                    email: 'psolis@ulima.edu.pe',
+                    advising: 'Viernes de 15:00 a 17:00 (Pabellón S - Of. 108)',
+                    evaluations: [
+                        { id: 'e51', name: 'EVC', grade: '11' },
+                        { id: 'e52', name: 'Examen escrito 1', grade: '13' },
+                        { id: 'e53', name: 'Examen escrito 2', grade: '6' },
+                        { id: 'e54', name: 'Examen escrito 3', grade: '14' },
+                        { id: 'e55', name: 'Exposición 1', grade: '14' },
+                        { id: 'e56', name: 'Exposición 2', grade: '9' }
+                    ]
+                },
+                {
+                    id: 'c6',
+                    name: 'PLAN. Y CONTROL OPE.',
+                    section: '601',
+                    color: '#c770d8',
+                    attended: 52,
+                    missed: 4,
+                    totalHours: 64,
+                    evalContinua: '-',
+                    promedioFinal: '-',
+                    teacher: 'Mg. Jorge Castillo',
+                    email: 'jcastillo@ulima.edu.pe',
+                    advising: 'Lunes de 17:00 a 19:00 (Pabellón H - Of. 205)',
+                    evaluations: [
+                        { id: 'e61', name: 'EVC', grade: '12' },
+                        { id: 'e62', name: 'Trabajo de investigación 1', grade: '14' },
+                        { id: 'e63', name: 'Examen escrito 1', grade: '8' },
+                        { id: 'e64', name: 'Examen escrito 2', grade: '15' },
+                        { id: 'e65', name: 'Trabajo de investigación 2', grade: '16' }
+                    ]
+                }
+            ];
+
+            // =========================================================================
+            // 2. ESTADO GLOBAL Y PERSISTENCIA
+            // =========================================================================
+            const state = {
+                courses: [],
+                mainTab: 'aula',       // 'horario' | 'aula' | 'miulima'
+                screen: 'courses',     // 'courses' | 'detail' | 'grades'
+                selectedCourseId: null,
+                editMode: false,
+                hideGrades: false
+            };
+
+            let toastTimer = null;
+
+            function cloneDefaults() {
+                return JSON.parse(JSON.stringify(DEFAULT_COURSES));
+            }
+
+            function loadData() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_KEY);
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            state.courses = parsed;
+                            return;
+                        }
+                    }
+                } catch (err) {
+                    console.error('Error al leer localStorage:', err);
+                }
+                state.courses = cloneDefaults();
+            }
+
+            function saveData() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.courses));
+                } catch (err) {
+                    console.error('Error al guardar en localStorage:', err);
+                }
+            }
+
+            function getCourseById(id) {
+                return state.courses.find(function (c) { return c.id === id; }) || null;
+            }
+
+            function getSelectedCourse() {
+                return getCourseById(state.selectedCourseId);
+            }
+
+            // =========================================================================
+            // 3. UTILIDADES SEGURAS
+            // =========================================================================
+            function escapeHtml(value) {
+                return String(value == null ? '' : value)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function computeCourseAverages(course) {
+                const grades = (course.evaluations || [])
+                    .map(function (ev) { return parseFloat(ev.grade); })
+                    .filter(function (num) { return !isNaN(num); });
+
+                if (grades.length === 0) {
+                    return { continua: '-', final: '-' };
+                }
+
+                const sum = grades.reduce(function (acc, n) { return acc + n; }, 0);
+                const avg = sum / grades.length;
+                return {
+                    continua: avg.toFixed(1),
+                    final: String(Math.round(avg))
+                };
+            }
+
+            function formatGradeDisplay(val) {
+                if (state.hideGrades) {
+                    return '••';
+                }
+                return escapeHtml(val == null || val === '' ? '-' : val);
+            }
+
+            function showToast(message) {
+                const toast = document.getElementById('toast');
+                if (!toast) return;
+                toast.textContent = message;
+                toast.classList.remove('hidden');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(function () {
+                    toast.classList.add('hidden');
+                }, 2200);
+            }
+
+            // =========================================================================
+            // 4. RENDERIZADO PRINCIPAL
+            // =========================================================================
+            function renderApp() {
+                const header = document.getElementById('app-header');
+                const main = document.getElementById('app-main');
+                const bottomNav = document.getElementById('bottom-nav');
+                const editBanner = document.getElementById('edit-banner');
+
+                if (state.editMode) {
+                    editBanner.classList.remove('hidden');
+                } else {
+                    editBanner.classList.add('hidden');
+                }
+
+                if (state.screen === 'courses') {
+                    bottomNav.classList.remove('hidden');
+                    updateBottomNavStyles();
+                    header.innerHTML = renderHeaderScreen1();
+
+                    if (state.mainTab === 'aula') {
+                        main.innerHTML = renderCoursesList();
+                    } else if (state.mainTab === 'horario') {
+                        main.innerHTML = renderPlaceholderHorario();
+                    } else {
+                        main.innerHTML = renderPlaceholderMiUlima();
+                    }
+                    return;
+                }
+
+                bottomNav.classList.add('hidden');
+                const course = getSelectedCourse();
+                if (!course) {
+                    state.screen = 'courses';
+                    state.selectedCourseId = null;
+                    renderApp();
+                    return;
+                }
+
+                header.innerHTML = renderHeaderInner(course.name);
+                if (state.screen === 'detail') {
+                    main.innerHTML = renderCourseDetail(course);
+                } else {
+                    main.innerHTML = renderCourseGrades(course);
+                }
+            }
+
+            function updateBottomNavStyles() {
+                const tabs = ['horario', 'aula', 'miulima'];
+                tabs.forEach(function (tab) {
+                    const pill = document.getElementById('tab-pill-' + tab);
+                    const label = document.getElementById('tab-label-' + tab);
+                    if (!pill || !label) return;
+                    const svg = pill.querySelector('svg');
+                    if (tab === state.mainTab) {
+                        pill.classList.add('bg-ulima-navPill');
+                        if (svg) {
+                            svg.classList.remove('text-[#9E9E9E]');
+                            svg.classList.add('text-white');
+                        }
+                        label.classList.remove('text-[#9E9E9E]', 'font-medium');
+                        label.classList.add('text-white', 'font-semibold');
+                    } else {
+                        pill.classList.remove('bg-ulima-navPill');
+                        if (svg) {
+                            svg.classList.remove('text-white');
+                            svg.classList.add('text-[#9E9E9E]');
+                        }
+                        label.classList.remove('text-white', 'font-semibold');
+                        label.classList.add('text-[#9E9E9E]', 'font-medium');
+                    }
+                });
+            }
+
+            // =========================================================================
+            // 5. PLANTILLAS HTML (SIN ONCLICK EN LÍNEA)
+            // =========================================================================
+            function renderHeaderScreen1() {
+                const editBtnClass = state.editMode
+                    ? 'bg-ulima-orange text-white shadow-sm'
+                    : 'text-ulima-orange hover:bg-orange-50';
+
+                const eyeIcon = state.hideGrades
+                    ? '<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path></svg>'
+                    : '<svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 5C7 5 2.73 8.11 1 12.5 2.73 16.89 7 20 12 20s9.27-3.11 11-7.5C21.27 8.11 17 5 12 5zm0 12.5c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"></path></svg>';
+
+                return [
+                    '<button type="button" data-action="open-drawer" class="p-1.5 -ml-1.5 rounded-lg text-ulima-orange hover:bg-orange-50 transition-colors" aria-label="Menú">',
+                    '  <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path></svg>',
+                    '</button>',
+                    '<span class="text-ulima-orange font-bold text-[19px] tracking-tight">ULIMA</span>',
+                    '<div class="flex items-center gap-1 -mr-1">',
+                    '  <button type="button" data-action="toggle-edit" class="p-1.5 rounded-lg transition-colors ' + editBtnClass + '" title="Modo Edición" aria-label="Modo Edición">',
+                    '    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>',
+                    '  </button>',
+                    '  <button type="button" data-action="toggle-privacy" class="p-1.5 rounded-lg text-ulima-orange hover:bg-orange-50 transition-colors" title="Privacidad de notas" aria-label="Privacidad de notas">',
+                    '    ' + eyeIcon,
+                    '  </button>',
+                    '</div>'
+                ].join('');
+            }
+
+            function renderHeaderInner(title) {
+                const editBtnClass = state.editMode
+                    ? 'bg-ulima-orange text-white shadow-sm'
+                    : 'text-ulima-orange hover:bg-orange-50';
+
+                return [
+                    '<button type="button" data-action="go-back" class="p-1.5 -ml-1.5 rounded-lg text-ulima-orange hover:bg-orange-50 transition-colors" aria-label="Volver">',
+                    '  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>',
+                    '</button>',
+                    '<span class="text-ulima-orange font-bold text-[17px] tracking-tight truncate px-2 uppercase">' + escapeHtml(title) + '</span>',
+                    '<button type="button" data-action="toggle-edit" class="p-1.5 -mr-1 rounded-lg transition-colors ' + editBtnClass + '" title="Modo Edición" aria-label="Modo Edición">',
+                    '  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>',
+                    '</button>'
+                ].join('');
+            }
+
+            function renderCoursesList() {
+                const addBtn = state.editMode
+                    ? '<button type="button" data-action="open-course-form" class="w-full py-3 px-4 rounded-2xl bg-ulima-orange hover:bg-ulima-orangeDark text-white font-semibold text-sm shadow-card flex items-center justify-center gap-2 transition-colors active:scale-[0.99]"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path></svg>Agregar curso</button>'
+                    : '';
+
+                let listHtml = '';
+                if (state.courses.length === 0) {
+                    listHtml = '<div class="bg-white rounded-2xl p-8 text-center shadow-card"><p class="text-gray-500 text-sm">No hay cursos registrados.</p><button type="button" data-action="open-course-form" class="mt-3 text-ulima-orange font-semibold text-sm underline">+ Agregar primer curso</button></div>';
+                } else {
+                    listHtml = state.courses.map(function (course) {
+                        const rightControls = state.editMode
+                            ? [
+                                '<div class="flex items-center gap-1.5 shrink-0" data-stop-propagation="true">',
+                                '  <button type="button" data-action="open-course-form" data-course-id="' + escapeHtml(course.id) + '" class="p-2 rounded-xl bg-orange-50 text-ulima-orange hover:bg-orange-100 transition-colors" title="Editar curso">',
+                                '    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>',
+                                '  </button>',
+                                '  <button type="button" data-action="open-delete-course" data-course-id="' + escapeHtml(course.id) + '" class="p-2 rounded-xl bg-red-50 text-red-500 hover:bg-red-100 transition-colors" title="Eliminar curso">',
+                                '    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>',
+                                '  </button>',
+                                '</div>'
+                            ].join('')
+                            : '<svg class="w-5 h-5 text-gray-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>';
+
+                        return [
+                            '<div data-action="open-course" data-course-id="' + escapeHtml(course.id) + '" class="bg-white rounded-2xl shadow-card hover:shadow-cardHover transition-all flex items-stretch overflow-hidden cursor-pointer active:scale-[0.99] min-h-[104px]">',
+                            '  <div class="w-[14px] shrink-0" style="background-color:' + escapeHtml(course.color) + ';"></div>',
+                            '  <div class="flex-1 px-5 py-5 flex items-center justify-between gap-2 min-w-0">',
+                            '    <div class="min-w-0">',
+                            '      <h2 class="text-[#222222] font-bold text-[16px] tracking-tight leading-snug uppercase truncate">' + escapeHtml(course.name) + '</h2>',
+                            '      <p class="text-[#777777] text-[13.5px] mt-1">Sección: ' + escapeHtml(course.section) + '</p>',
+                            '    </div>',
+                            '    ' + rightControls,
+                            '  </div>',
+                            '</div>'
+                        ].join('');
+                    }).join('');
+                }
+
+                return '<div class="px-5 py-5 space-y-4 animate-fade-in pb-8">' + addBtn + listHtml + '</div>';
+            }
+
+            function buildDonutSvg(attended, missed, total) {
+                const safeTotal = Math.max(1, Number(total) || 1);
+                const safeAttended = Math.max(0, Math.min(safeTotal, Number(attended) || 0));
+                const safeMissed = Math.max(0, Math.min(safeTotal - safeAttended, Number(missed) || 0));
+
+                const r = 42;
+                const C = 2 * Math.PI * r;
+                const attendedLen = (safeAttended / safeTotal) * C;
+                const missedLen = (safeMissed / safeTotal) * C;
+
+                return [
+                    '<svg viewBox="0 0 120 120" class="w-[132px] h-[132px] shrink-0 animate-donut">',
+                    '  <circle cx="60" cy="60" r="' + r + '" fill="none" stroke="#E0E0E0" stroke-width="22"></circle>',
+                    '  <circle cx="60" cy="60" r="' + r + '" fill="none" stroke="#00C814" stroke-width="22" stroke-dasharray="' + attendedLen.toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="0" transform="rotate(-90 60 60)"></circle>',
+                    '  <circle cx="60" cy="60" r="' + r + '" fill="none" stroke="#EC0000" stroke-width="22" stroke-dasharray="' + missedLen.toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-attendedLen).toFixed(2) + '" transform="rotate(-90 60 60)"></circle>',
+                    '</svg>'
+                ].join('');
+            }
+
+            function renderCourseDetail(course) {
+                const total = Math.max(1, Number(course.totalHours) || 1);
+                const missedPct = Math.floor((Number(course.missed) / total) * 100);
+                const editAttendanceBtn = state.editMode
+                    ? '<button type="button" data-action="open-attendance-form" data-course-id="' + escapeHtml(course.id) + '" class="mt-4 w-full py-2.5 rounded-2xl bg-orange-50 hover:bg-orange-100 text-ulima-orange font-semibold text-xs border border-orange-200 transition-colors">Editar asistencia y sección</button>'
+                    : '';
+
+                return [
+                    '<div class="px-5 py-5 space-y-5 animate-fade-in pb-10">',
+                    '  <section class="bg-white rounded-3xl shadow-card p-6">',
+                    '    <div class="flex items-center justify-between gap-3">',
+                    '      <div class="flex-1 min-w-0">',
+                    '        <h2 class="text-black font-bold text-[21px] mb-3.5">Asistencia</h2>',
+                    '        <div class="flex items-center gap-2.5 mb-2.5">',
+                    '          <svg class="w-5 h-5 text-[#16B828] shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>',
+                    '          <span class="text-[#111111] text-[15px] font-medium">' + escapeHtml(course.attended) + ' horas</span>',
+                    '        </div>',
+                    '        <div class="flex items-center gap-2.5 mb-3.5">',
+                    '          <svg class="w-5 h-5 text-[#D91616] shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>',
+                    '          <span class="text-[#111111] text-[15px] font-medium">' + escapeHtml(course.missed) + ' horas (' + missedPct + '%)</span>',
+                    '        </div>',
+                    '        <div class="border-t border-gray-200 my-3"></div>',
+                    '        <p class="text-gray-500 font-bold text-[14.5px]">Total</p>',
+                    '        <p class="text-[#111111] text-[16px] font-medium mt-0.5">' + escapeHtml(course.totalHours) + ' horas</p>',
+                    '      </div>',
+                    '      <div class="flex items-center justify-center">' + buildDonutSvg(course.attended, course.missed, course.totalHours) + '</div>',
+                    '    </div>',
+                    '    <div class="text-center mt-5 pt-1"><span class="text-[#111111] text-[15px] font-medium">Sección: ' + escapeHtml(course.section) + '</span></div>',
+                    '    ' + editAttendanceBtn,
+                    '  </section>',
+                    '  <section class="bg-white rounded-3xl shadow-card overflow-hidden divide-y divide-gray-200/80">',
+                    '    <button type="button" data-action="open-grades" class="w-full px-6 py-5 flex items-center justify-between hover:bg-gray-50 active:bg-gray-100 transition-colors text-left">',
+                    '      <div class="flex items-center gap-4">',
+                    '        <svg class="w-7 h-7 text-ulima-orange shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"></circle><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.5l.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2.8-1.6z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M8.5 13.5L7 21l5-2.5L17 21l-1.5-7.5"></path></svg>',
+                    '        <span class="text-[#111111] text-[16px] font-medium">Notas</span>',
+                    '      </div>',
+                    '      <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>',
+                    '    </button>',
+                    '    <button type="button" data-action="open-advising" data-course-id="' + escapeHtml(course.id) + '" class="w-full px-6 py-5 flex items-center justify-between hover:bg-gray-50 active:bg-gray-100 transition-colors text-left">',
+                    '      <div class="flex items-center gap-4">',
+                    '        <svg class="w-7 h-7 text-ulima-orange shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5"></circle><path stroke-linecap="round" stroke-linejoin="round" d="M5 20a7 7 0 0114 0H5z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M12 13v4m0 0l-1-1.5m1 1.5l1-1.5"></path></svg>',
+                    '        <span class="text-[#111111] text-[16px] font-medium">Asesorías</span>',
+                    '      </div>',
+                    '      <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>',
+                    '    </button>',
+                    '    <button type="button" data-action="open-contacts" data-course-id="' + escapeHtml(course.id) + '" class="w-full px-6 py-5 flex items-center justify-between hover:bg-gray-50 active:bg-gray-100 transition-colors text-left">',
+                    '      <div class="flex items-center gap-4">',
+                    '        <svg class="w-7 h-7 text-ulima-orange shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-1a4 4 0 00-5-3.87M9 20H2v-1a5 5 0 0110 0v1zm3-11a3.5 3.5 0 11-7 0 3.5 3.5 0 017 0zm7 2a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"></path></svg>',
+                    '        <span class="text-[#111111] text-[16px] font-medium">Contactos</span>',
+                    '      </div>',
+                    '      <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>',
+                    '    </button>',
+                    '  </section>',
+                    '</div>'
+                ].join('');
+            }
+
+            function renderCourseGrades(course) {
+                const evalContinuaVal = course.evalContinua != null && course.evalContinua !== '' ? course.evalContinua : '-';
+                const promedioFinalVal = course.promedioFinal != null && course.promedioFinal !== '' ? course.promedioFinal : '-';
+
+                const editSummaryBtn = state.editMode
+                    ? '<button type="button" data-action="open-summary-form" data-course-id="' + escapeHtml(course.id) + '" class="mt-4 w-full py-2 rounded-2xl bg-orange-50 hover:bg-orange-100 text-ulima-orange font-semibold text-xs border border-orange-200 transition-colors">Editar Evaluación Continua / Promedio Final</button>'
+                    : '';
+
+                const addEvalBtn = state.editMode
+                    ? '<button type="button" data-action="open-eval-form" data-course-id="' + escapeHtml(course.id) + '" class="w-full py-3 px-4 rounded-2xl bg-ulima-orange hover:bg-ulima-orangeDark text-white font-semibold text-sm shadow-card flex items-center justify-center gap-2 transition-colors"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path></svg>Agregar evaluación</button>'
+                    : '';
+
+                let evalCards = '';
+                if (!course.evaluations || course.evaluations.length === 0) {
+                    evalCards = '<div class="bg-white rounded-3xl shadow-card p-6 text-center text-gray-400 text-sm">Sin evaluaciones registradas.</div>';
+                } else {
+                    evalCards = course.evaluations.map(function (ev) {
+                        const editBtns = state.editMode
+                            ? [
+                                '<button type="button" data-action="open-eval-form" data-course-id="' + escapeHtml(course.id) + '" data-eval-id="' + escapeHtml(ev.id) + '" class="p-1.5 rounded-lg bg-orange-50 text-ulima-orange hover:bg-orange-100 transition-colors" title="Editar evaluación">',
+                                '  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>',
+                                '</button>',
+                                '<button type="button" data-action="delete-eval" data-course-id="' + escapeHtml(course.id) + '" data-eval-id="' + escapeHtml(ev.id) + '" class="p-1.5 rounded-lg bg-red-50 text-red-500 hover:bg-red-100 transition-colors" title="Eliminar evaluación">',
+                                '  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>',
+                                '</button>'
+                            ].join('')
+                            : '';
+
+                        return [
+                            '<div class="bg-white rounded-3xl shadow-card px-6 py-5 flex items-center justify-between gap-3">',
+                            '  <span class="text-[#111111] text-[16px] font-normal leading-snug">' + escapeHtml(ev.name) + '</span>',
+                            '  <div class="flex items-center gap-2 shrink-0">',
+                            '    <span class="text-[#555555] text-[16px] font-medium min-w-[26px] text-right">' + formatGradeDisplay(ev.grade) + '</span>',
+                            '    ' + editBtns,
+                            '  </div>',
+                            '</div>'
+                        ].join('');
+                    }).join('');
+                }
+
+                return [
+                    '<div class="px-5 py-5 space-y-4 animate-fade-in pb-10">',
+                    '  <section class="bg-white rounded-3xl shadow-card px-6 py-6">',
+                    '    <h2 class="text-center text-ulima-brown font-bold text-[18px] mb-5">Rendimiento Académico</h2>',
+                    '    <div class="flex items-center justify-between text-[#444444] text-[15px] py-1">',
+                    '      <span class="w-[52%]">Evaluación Continua</span>',
+                    '      <span class="w-[24%] text-center">100%</span>',
+                    '      <span class="w-[24%] text-right font-semibold">' + formatGradeDisplay(evalContinuaVal) + '</span>',
+                    '    </div>',
+                    '    <div class="border-t border-ulima-brownLine/80 my-3.5"></div>',
+                    '    <div class="flex items-center justify-between text-[#444444] text-[15px] py-1">',
+                    '      <span class="w-[52%]">PROMEDIO FINAL</span>',
+                    '      <span class="w-[24%] text-center">100%</span>',
+                    '      <span class="w-[24%] text-right font-semibold">' + formatGradeDisplay(promedioFinalVal) + '</span>',
+                    '    </div>',
+                    '    ' + editSummaryBtn,
+                    '  </section>',
+                    '  ' + addEvalBtn,
+                    '  <div class="space-y-3.5">' + evalCards + '</div>',
+                    '</div>'
+                ].join('');
+            }
+
+            function renderPlaceholderHorario() {
+                return [
+                    '<div class="p-5 animate-fade-in">',
+                    '  <div class="bg-white rounded-3xl shadow-card p-6 text-center">',
+                    '    <div class="w-12 h-12 rounded-2xl bg-orange-50 text-ulima-orange flex items-center justify-center mx-auto mb-3">',
+                    '      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>',
+                    '    </div>',
+                    '    <h2 class="font-bold text-gray-800 text-base">Horario Semanal</h2>',
+                    '    <p class="text-xs text-gray-500 mt-1 leading-relaxed">Tienes ' + state.courses.length + ' cursos matriculados en el periodo actual. Toca <strong>Aula Virtual</strong> para gestionar tus cursos, asistencias y notas.</p>',
+                    '    <button type="button" data-action="switch-tab" data-tab="aula" class="mt-4 px-5 py-2.5 rounded-xl bg-ulima-orange text-white text-xs font-semibold hover:bg-ulima-orangeDark transition-colors">Ir a Aula Virtual</button>',
+                    '  </div>',
+                    '</div>'
+                ].join('');
+            }
+
+            function renderPlaceholderMiUlima() {
+                return [
+                    '<div class="p-5 animate-fade-in">',
+                    '  <div class="bg-white rounded-3xl shadow-card p-6 text-center">',
+                    '    <div class="w-14 h-14 rounded-full bg-orange-50 text-ulima-orange flex items-center justify-center mx-auto mb-3 font-bold text-lg">U</div>',
+                    '    <h2 class="font-bold text-gray-800 text-base">Mi Ulima</h2>',
+                    '    <p class="text-xs text-gray-500 mt-1">Perfil del estudiante • Periodo 2026-2</p>',
+                    '    <div class="mt-4 pt-4 border-t border-gray-100 text-left space-y-2 text-xs text-gray-600">',
+                    '      <div class="flex justify-between"><span>Cursos inscritos</span><strong class="text-gray-800">' + state.courses.length + '</strong></div>',
+                    '      <div class="flex justify-between"><span>Modo privacidad</span><strong class="text-gray-800">' + (state.hideGrades ? 'Activado' : 'Desactivado') + '</strong></div>',
+                    '    </div>',
+                    '    <button type="button" data-action="switch-tab" data-tab="aula" class="mt-5 w-full py-2.5 rounded-xl bg-ulima-orange text-white text-xs font-semibold hover:bg-ulima-orangeDark transition-colors">Volver a Aula Virtual</button>',
+                    '  </div>',
+                    '</div>'
+                ].join('');
+            }
+
+            // =========================================================================
+            // 6. MODALES Y DRAWER
+            // =========================================================================
+            function openDrawer() {
+                document.getElementById('drawer-overlay').classList.remove('hidden');
+            }
+
+            function closeDrawer() {
+                document.getElementById('drawer-overlay').classList.add('hidden');
+            }
+
+            function openModal(title, bodyHtml) {
+                document.getElementById('modal-title').textContent = title;
+                document.getElementById('modal-body').innerHTML = bodyHtml;
+                document.getElementById('modal-overlay').classList.remove('hidden');
+            }
+
+            function closeModal() {
+                document.getElementById('modal-overlay').classList.add('hidden');
+            }
+
+            function openCourseFormModal(courseId) {
+                const existing = courseId ? getCourseById(courseId) : null;
+                const currentName = existing ? existing.name : '';
+                const currentSec = existing ? existing.section : '701';
+                const currentColor = existing ? existing.color : COLOR_PRESETS[0].hex;
+
+                const swatches = COLOR_PRESETS.map(function (preset) {
+                    const activeClass = preset.hex === currentColor ? 'border-gray-900 scale-110' : 'border-transparent';
+                    return '<button type="button" data-action="select-color" data-color="' + preset.hex + '" class="w-8 h-8 rounded-full border-2 transition-transform ' + activeClass + '" style="background-color:' + preset.hex + ';" title="' + preset.name + '"></button>';
+                }).join('');
+
+                openModal(existing ? 'Editar curso' : 'Agregar curso', [
+                    '<form data-form="course" data-course-id="' + escapeHtml(courseId || '') + '" class="space-y-4">',
+                    '  <div>',
+                    '    <label class="block text-xs font-semibold text-gray-600 mb-1">Nombre del curso</label>',
+                    '    <input id="input-course-name" type="text" required value="' + escapeHtml(currentName) + '" placeholder="Ej. DISEÑO DE INSTALACI" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-ulima-orange focus:outline-none text-sm uppercase">',
+                    '  </div>',
+                    '  <div>',
+                    '    <label class="block text-xs font-semibold text-gray-600 mb-1">Sección</label>',
+                    '    <input id="input-course-section" type="text" required value="' + escapeHtml(currentSec) + '" placeholder="Ej. 707" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-ulima-orange focus:outline-none text-sm">',
+                    '  </div>',
+                    '  <div>',
+                    '    <label class="block text-xs font-semibold text-gray-600 mb-2">Color de barra lateral</label>',
+                    '    <input type="hidden" id="input-course-color" value="' + escapeHtml(currentColor) + '">',
+                    '    <div class="flex flex-wrap gap-2.5">' + swatches + '</div>',
+                    '  </div>',
+                    '  <div class="flex gap-2 pt-2">',
+                    '    <button type="button" data-action="close-modal" class="flex-1 py-2.5 rounded-xl bg-gray-100 text-gray-700 font-semibold text-xs hover:bg-gray-200">Cancelar</button>',
+                    '    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-ulima-orange text-white font-semibold text-xs hover:bg-ulima-orangeDark">Guardar</button>',
+                    '  </div>',
+                    '</form>'
+                ].join(''));
+            }
+
+            function openDeleteCourseModal(courseId) {
+                const course = getCourseById(courseId);
+                if (!course) return;
+                openModal('Eliminar curso', [
+                    '<p class="text-gray-600 mb-4">¿Deseas eliminar <strong>' + escapeHtml(course.name) + '</strong> y todas sus evaluaciones?</p>',
+                    '<div class="flex gap-2">',
+                    '  <button type="button" data-action="close-modal" class="flex-1 py-2.5 rounded-xl bg-gray-100 text-gray-700 font-semibold text-xs">Cancelar</button>',
+                    '  <button type="button" data-action="confirm-delete-course" data-course-id="' + escapeHtml(courseId) + '" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-semibold text-xs hover:bg-red-700">Eliminar</button>',
+                    '</div>'
+                ].join(''));
+            }
+
+            function openAttendanceFormModal(courseId) {
+                const course = getCourseById(courseId);
+                if (!course) return;
+                openModal('Editar asistencia y sección', [
+                    '<form data-form="attendance" data-course-id="' + escapeHtml(courseId) + '" class="space-y-3.5">',
+                    '  <div>',
+                    '    <label class="block text-xs font-semibold text-gray-600 mb-1">Horas asistidas (verde)</label>',
+                    '    <input id="input-att" type="number" min="0" required value="' + escapeHtml(course.attended) + '" class="w-full px-3.5 py-2 rounded-xl border border-gray-300 focus:border-ulima-orange focus:outline-none text-sm">',
+                    '  </div>',
+                    '  <div>',
+                    '    <label class="block text-xs font-semibold text-gray-600 mb-1">Horas inasistidas (rojo)</label>',
+                    '    <input id="input-miss" type="number" min="0" required value="' + escapeHtml(course.missed) + '" class="w-full px-3.5 py-2 rounded-xl border border-gray-300 focus:border-ulima-orange focus:outline-none text-sm">',
+                    '  </div>',
+                    '  <div>',
+                    '    <label class="block text-xs font-semibold text-gray-600 mb-1">Total de horas del curso</label>',
+                    '    <input id="input-tot" type="number" min="1" required value="' + escapeHtml(course.totalHours) + '" class="w-full px-3.5 py-2 rounded-xl border border-gray-300 focus:border-ulima-orange focus:outline-none text-sm">',
+                    '  </div>',
+                    '  <div>',
+                    '    <label class="block text-xs font-semibold text-gray-600 mb-1">Sección</label>',
+                    '    <input id="input-sec" type="text" required value="' + escapeHtml(course.section) + '" class="w-full px-3.5 py-2 rounded-xl border border-gray-300 focus:border-ulima-orange focus:outline-none text-sm">',
+                    '  </div>',
+                    '  <div class="flex gap-2 pt-2">',
+                    '    <button type="button" data-action="close-modal" class="flex-1 py-2.5 rounded-xl bg-gray-100 text-gray-700 font-semibold text-xs">Cancelar</button>',
+                    '    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-ulima-orange text-white font-semibold text-xs hover:bg-ulima-orangeDark">Guardar</button>',
+                    '  </div>',
+                    '</form>'
+                ].join(''));
+            }
+
+            function openSummaryFormModal(courseId) {
+                const course = getCourseById(courseId);
+                if (!course) return;
+                openModal('Editar Rendimiento Académico', [
+                    '<form data-form="summary" data-course-id="' + escapeHtml(courseId) + '" class="space-y-4">',
+                    '  <div>',
+                    '    <label class="block text-xs font-semibold text-gray-600 mb-1">Evaluación Continua (0 a 20, o "-")</label>',
+                    '    <input id="input-eval-continua" type="text" required value="' + escapeHtml(course.evalContinua || '-') + '" placeholder="Ej. 11 o -" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-ulima-orange focus:outline-none text-sm">',
+                    '  </div>',
+                    '  <div>',
+                    '    <label class="block text-xs font-semibold text-gray-600 mb-1">PROMEDIO FINAL (0 a 20, o "-")</label>',
+                    '    <input id="input-promedio-final" type="text" required value="' + escapeHtml(course.promedioFinal || '-') + '" placeholder="Ej. 11 o -" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-ulima-orange focus:outline-none text-sm">',
+                    '  </div>',
+                    '  <div class="flex gap-2 pt-2">',
+                    '    <button type="button" data-action="close-modal" class="flex-1 py-2.5 rounded-xl bg-gray-100 text-gray-700 font-semibold text-xs">Cancelar</button>',
+                    '    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-ulima-orange text-white font-semibold text-xs hover:bg-ulima-orangeDark">Guardar</button>',
+                    '  </div>',
+                    '</form>'
+                ].join(''));
+            }
+
+            function openEvalFormModal(courseId, evalId) {
+                const course = getCourseById(courseId);
+                if (!course) return;
+                const existing = evalId
+                    ? course.evaluations.find(function (item) { return item.id === evalId; })
+                    : null;
+
+                openModal(existing ? 'Editar evaluación' : 'Agregar evaluación', [
+                    '<form data-form="evaluation" data-course-id="' + escapeHtml(courseId) + '" data-eval-id="' + escapeHtml(evalId || '') + '" class="space-y-4">',
+                    '  <div>',
+                    '    <label class="block text-xs font-semibold text-gray-600 mb-1">Nombre de la evaluación</label>',
+                    '    <input id="input-ev-name" type="text" required value="' + escapeHtml(existing ? existing.name : '') + '" placeholder="Ej. Examen escrito 4" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-ulima-orange focus:outline-none text-sm">',
+                    '  </div>',
+                    '  <div>',
+                    '    <label class="block text-xs font-semibold text-gray-600 mb-1">Nota (0 a 20, o "-")</label>',
+                    '    <input id="input-ev-grade" type="text" required value="' + escapeHtml(existing ? existing.grade : '-') + '" placeholder="Ej. 18 o -" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-ulima-orange focus:outline-none text-sm">',
+                    '  </div>',
+                    '  <div class="flex gap-2 pt-2">',
+                    '    <button type="button" data-action="close-modal" class="flex-1 py-2.5 rounded-xl bg-gray-100 text-gray-700 font-semibold text-xs">Cancelar</button>',
+                    '    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-ulima-orange text-white font-semibold text-xs hover:bg-ulima-orangeDark">Guardar</button>',
+                    '  </div>',
+                    '</form>'
+                ].join(''));
+            }
+
+            function openInfoModal(title, subtitle, bodyText) {
+                openModal(title, [
+                    '<p class="font-bold text-gray-800 mb-1">' + escapeHtml(subtitle) + '</p>',
+                    '<p class="text-gray-600 text-sm leading-relaxed">' + escapeHtml(bodyText) + '</p>',
+                    '<button type="button" data-action="close-modal" class="mt-5 w-full py-2.5 rounded-xl bg-ulima-orange text-white font-semibold text-xs hover:bg-ulima-orangeDark">Entendido</button>'
+                ].join(''));
+            }
+
+            function openJsonModal() {
+                const jsonText = JSON.stringify(state.courses, null, 2);
+                openModal('Exportar / Importar JSON', [
+                    '<p class="text-xs text-gray-500 mb-2">Copia este JSON como respaldo o pega uno nuevo para cargarlo:</p>',
+                    '<textarea id="json-io-area" rows="9" class="w-full p-3 rounded-xl bg-gray-900 text-emerald-300 font-mono text-[11px] focus:outline-none">' + escapeHtml(jsonText) + '</textarea>',
+                    '<div class="flex gap-2 mt-3">',
+                    '  <button type="button" data-action="copy-json" class="flex-1 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold text-xs">Copiar JSON</button>',
+                    '  <button type="button" data-action="import-json" class="flex-1 py-2.5 rounded-xl bg-ulima-orange hover:bg-ulima-orangeDark text-white font-semibold text-xs">Importar</button>',
+                    '</div>'
+                ].join(''));
+            }
+
+            function openResetModal() {
+                openModal('Restaurar datos originales', [
+                    '<p class="text-gray-600 mb-4">Se restaurarán los 6 cursos y evaluaciones originales. Los cambios actuales se perderán.</p>',
+                    '<div class="flex gap-2">',
+                    '  <button type="button" data-action="close-modal" class="flex-1 py-2.5 rounded-xl bg-gray-100 text-gray-700 font-semibold text-xs">Cancelar</button>',
+                    '  <button type="button" data-action="confirm-reset" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-semibold text-xs hover:bg-red-700">Restaurar</button>',
+                    '</div>'
+                ].join(''));
+            }
+
+            // =========================================================================
+            // 7. DELEGACIÓN DE EVENTOS (CLICKS Y FORMULARIOS)
+            // =========================================================================
+            function handleFrameClick(event) {
+                const actionEl = event.target.closest('[data-action]');
+                const stopEl = event.target.closest('[data-stop-propagation="true"]');
+
+                // Si se hizo clic dentro de un contenedor que detiene propagación
+                // y NO hay un botón de acción dentro de ese contenedor, ignoramos.
+                if (stopEl && (!actionEl || !stopEl.contains(actionEl))) {
+                    return;
+                }
+                if (!actionEl) return;
+
+                const action = actionEl.getAttribute('data-action');
+                const courseId = actionEl.getAttribute('data-course-id');
+                const evalId = actionEl.getAttribute('data-eval-id');
+
+                switch (action) {
+                    case 'switch-tab':
+                        state.mainTab = actionEl.getAttribute('data-tab') || 'aula';
+                        state.screen = 'courses';
+                        state.selectedCourseId = null;
+                        renderApp();
+                        break;
+
+                    case 'open-course':
+                        state.selectedCourseId = courseId;
+                        state.screen = 'detail';
+                        renderApp();
+                        document.getElementById('app-main').scrollTop = 0;
+                        break;
+
+                    case 'open-grades':
+                        state.screen = 'grades';
+                        renderApp();
+                        document.getElementById('app-main').scrollTop = 0;
+                        break;
+
+                    case 'go-back':
+                        if (state.screen === 'grades') {
+                            state.screen = 'detail';
+                        } else if (state.screen === 'detail') {
+                            state.screen = 'courses';
+                            state.selectedCourseId = null;
+                        }
+                        renderApp();
+                        document.getElementById('app-main').scrollTop = 0;
+                        break;
+
+                    case 'toggle-edit':
+                        state.editMode = !state.editMode;
+                        renderApp();
+                        showToast(state.editMode ? 'Modo Edición activado' : 'Modo Edición desactivado');
+                        break;
+
+                    case 'drawer-toggle-edit':
+                        closeDrawer();
+                        state.editMode = !state.editMode;
+                        renderApp();
+                        showToast(state.editMode ? 'Modo Edición activado' : 'Modo Edición desactivado');
+                        break;
+
+                    case 'toggle-privacy':
+                        state.hideGrades = !state.hideGrades;
+                        renderApp();
+                        showToast(state.hideGrades ? 'Notas ocultas por privacidad' : 'Notas visibles');
+                        break;
+
+                    case 'open-drawer':
+                        openDrawer();
+                        break;
+
+                    case 'close-drawer':
+                        closeDrawer();
+                        break;
+
+                    case 'close-modal':
+                        closeModal();
+                        break;
+
+                    case 'open-json-modal':
+                        closeDrawer();
+                        openJsonModal();
+                        break;
+
+                    case 'open-reset-modal':
+                        closeDrawer();
+                        openResetModal();
+                        break;
+
+                    case 'open-course-form':
+                        openCourseFormModal(courseId || null);
+                        break;
+
+                    case 'select-color': {
+                        const hex = actionEl.getAttribute('data-color');
+                        const hiddenInput = document.getElementById('input-course-color');
+                        if (hiddenInput && hex) {
+                            hiddenInput.value = hex;
+                            document.querySelectorAll('[data-action="select-color"]').forEach(function (btn) {
+                                if (btn.getAttribute('data-color') === hex) {
+                                    btn.classList.add('border-gray-900', 'scale-110');
+                                    btn.classList.remove('border-transparent');
+                                } else {
+                                    btn.classList.remove('border-gray-900', 'scale-110');
+                                    btn.classList.add('border-transparent');
+                                }
+                            });
+                        }
+                        break;
+                    }
+
+                    case 'open-delete-course':
+                        openDeleteCourseModal(courseId);
+                        break;
+
+                    case 'confirm-delete-course':
+                        state.courses = state.courses.filter(function (c) { return c.id !== courseId; });
+                        saveData();
+                        closeModal();
+                        renderApp();
+                        showToast('Curso eliminado');
+                        break;
+
+                    case 'open-attendance-form':
+                        openAttendanceFormModal(courseId);
+                        break;
+
+                    case 'open-summary-form':
+                        openSummaryFormModal(courseId);
+                        break;
+
+                    case 'open-eval-form':
+                        openEvalFormModal(courseId, evalId || null);
+                        break;
+
+                    case 'delete-eval': {
+                        const course = getCourseById(courseId);
+                        if (course) {
+                            course.evaluations = course.evaluations.filter(function (ev) { return ev.id !== evalId; });
+                            saveData();
+                            renderApp();
+                            showToast('Evaluación eliminada');
+                        }
+                        break;
+                    }
+
+                    case 'open-advising': {
+                        const course = getCourseById(courseId);
+                        if (course) {
+                            openInfoModal('Asesorías', course.teacher, course.advising);
+                        }
+                        break;
+                    }
+
+                    case 'open-contacts': {
+                        const course = getCourseById(courseId);
+                        if (course) {
+                            openInfoModal('Contactos', course.teacher, 'Correo institucional: ' + course.email);
+                        }
+                        break;
+                    }
+
+                    case 'copy-json': {
+                        const area = document.getElementById('json-io-area');
+                        if (area) {
+                            area.select();
+                            try {
+                                document.execCommand('copy');
+                                showToast('JSON copiado al portapapeles');
+                            } catch (err) {
+                                showToast('No se pudo copiar');
+                            }
+                        }
+                        break;
+                    }
+
+                    case 'import-json': {
+                        const area = document.getElementById('json-io-area');
+                        if (area) {
+                            try {
+                                const parsed = JSON.parse(area.value);
+                                if (!Array.isArray(parsed)) throw new Error('Formato inválido');
+                                state.courses = parsed;
+                                state.screen = 'courses';
+                                state.selectedCourseId = null;
+                                saveData();
+                                closeModal();
+                                renderApp();
+                                showToast('Datos importados correctamente');
+                            } catch (err) {
+                                showToast('Error: JSON inválido');
+                            }
+                        }
+                        break;
+                    }
+
+                    case 'confirm-reset':
+                        state.courses = cloneDefaults();
+                        state.screen = 'courses';
+                        state.selectedCourseId = null;
+                        saveData();
+                        closeModal();
+                        renderApp();
+                        showToast('Datos originales restaurados');
+                        break;
+                }
+            }
+
+            function handleFrameSubmit(event) {
+                const form = event.target.closest('form[data-form]');
+                if (!form) return;
+                event.preventDefault();
+
+                const formType = form.getAttribute('data-form');
+                const courseId = form.getAttribute('data-course-id');
+
+                if (formType === 'course') {
+                    const name = document.getElementById('input-course-name').value.trim().toUpperCase();
+                    const section = document.getElementById('input-course-section').value.trim();
+                    const color = document.getElementById('input-course-color').value;
+                    if (!name) return;
+
+                    if (courseId) {
+                        const course = getCourseById(courseId);
+                        if (course) {
+                            course.name = name;
+                            course.section = section;
+                            course.color = color;
+                        }
+                    } else {
+                        state.courses.push({
+                            id: 'c_' + Date.now(),
+                            name: name,
+                            section: section,
+                            color: color,
+                            attended: 40,
+                            missed: 4,
+                            totalHours: 64,
+                            evalContinua: '-',
+                            promedioFinal: '-',
+                            teacher: 'Docente asignado',
+                            email: 'docente@ulima.edu.pe',
+                            advising: 'Horario por definir',
+                            evaluations: [
+                                { id: 'ev_' + Date.now(), name: 'EVC', grade: '-' }
+                            ]
+                        });
+                    }
+                    saveData();
+                    closeModal();
+                    renderApp();
+                    showToast(courseId ? 'Curso actualizado' : 'Curso agregado');
+                    return;
+                }
+
+                if (formType === 'summary') {
+                    const course = getCourseById(courseId);
+                    if (!course) return;
+                    const ecVal = document.getElementById('input-eval-continua').value.trim();
+                    const pfVal = document.getElementById('input-promedio-final').value.trim();
+                    course.evalContinua = ecVal === '' ? '-' : ecVal;
+                    course.promedioFinal = pfVal === '' ? '-' : pfVal;
+                    saveData();
+                    closeModal();
+                    renderApp();
+                    showToast('Rendimiento actualizado');
+                    return;
+                }
+
+                if (formType === 'attendance') {
+                    const course = getCourseById(courseId);
+                    if (!course) return;
+                    course.attended = Math.max(0, parseInt(document.getElementById('input-att').value, 10) || 0);
+                    course.missed = Math.max(0, parseInt(document.getElementById('input-miss').value, 10) || 0);
+                    course.totalHours = Math.max(1, parseInt(document.getElementById('input-tot').value, 10) || 1);
+                    course.section = document.getElementById('input-sec').value.trim();
+                    saveData();
+                    closeModal();
+                    renderApp();
+                    showToast('Asistencia actualizada');
+                    return;
+                }
+
+                if (formType === 'evaluation') {
+                    const course = getCourseById(courseId);
+                    if (!course) return;
+                    const evalId = form.getAttribute('data-eval-id');
+                    const name = document.getElementById('input-ev-name').value.trim();
+                    let gradeRaw = document.getElementById('input-ev-grade').value.trim();
+
+                    if (gradeRaw !== '-') {
+                        const num = parseFloat(gradeRaw);
+                        if (!isNaN(num)) {
+                            const clamped = Math.max(0, Math.min(20, num));
+                            gradeRaw = Number.isInteger(clamped) ? String(clamped) : clamped.toFixed(1);
+                        } else {
+                            gradeRaw = '-';
+                        }
+                    }
+
+                    if (evalId) {
+                        const ev = course.evaluations.find(function (item) { return item.id === evalId; });
+                        if (ev) {
+                            ev.name = name;
+                            ev.grade = gradeRaw;
+                        }
+                    } else {
+                        course.evaluations.push({
+                            id: 'ev_' + Date.now(),
+                            name: name,
+                            grade: gradeRaw
+                        });
+                    }
+                    saveData();
+                    closeModal();
+                    renderApp();
+                    showToast(evalId ? 'Evaluación actualizada' : 'Evaluación agregada');
+                }
+            }
+
+            // =========================================================================
+            // 8. INICIALIZACIÓN
+            // =========================================================================
+            window.addEventListener('DOMContentLoaded', function () {
+                const frame = document.getElementById('app-frame');
+                frame.addEventListener('click', handleFrameClick);
+                frame.addEventListener('submit', handleFrameSubmit);
+                loadData();
+                renderApp();
+            });
+        })();
+    </script>
+</body>
+</html>
